@@ -118,7 +118,7 @@ func installNative(cfg *engine.Config, cfgPath, ids string) error {
 	if _, err := engine.New(cfg, func(engine.Msg) {}); err != nil {
 		return err
 	}
-	fmt.Printf("%s -> %s\nReload the extension; the name tag and \"?\" appear at the bottom right.\n", strings.Join(origins, ", "), abs)
+	fmt.Printf("%s -> %s\nReload the extension; a small \"?\" peeks out at the right edge of its page.\n", strings.Join(origins, ", "), abs)
 	return nil
 }
 
