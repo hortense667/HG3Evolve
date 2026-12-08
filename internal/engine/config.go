@@ -33,6 +33,9 @@ type Config struct {
 	Rules    string `json:"rules,omitempty"`    // app-specific rules for Claude (default EVOLVE.md)
 	History  string `json:"history,omitempty"`  // history file written into App (default evolve-history.md)
 	Language string `json:"language,omitempty"` // default language of messages: "en" or "ja"
+	// LanguageSwitch keeps the English/日本語 switch in the "?" panel even when
+	// Language is set: Language is then only the language the app starts in.
+	LanguageSwitch bool `json:"languageSwitch,omitempty"`
 
 	// Shell is the file name of the "?" script copied into App (needed when
 	// the app cannot load it from the engine, e.g. a Chrome extension).

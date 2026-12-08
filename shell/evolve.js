@@ -52,7 +52,8 @@
   if (window.__hg3evolve) return;
   window.__hg3evolve = true;
 
-  // the language: fixed by evolve.json, or chosen in the panel, or the browser's
+  // the language: fixed by evolve.json, or chosen in the panel, or the browser's.
+  // With languageSwitch, evolve.json's language is only where the app starts.
   const LANGKEY = 'hg3evolve-lang';
   let chosen = null;
   try {
@@ -60,8 +61,10 @@
     if (q === 'ja' || q === 'en') localStorage.setItem(LANGKEY, q);
     chosen = localStorage.getItem(LANGKEY);
   } catch {}
-  const LANG = CFG.lang === 'ja' || CFG.lang === 'en' ? CFG.lang
+  const FIXED = (CFG.lang === 'ja' || CFG.lang === 'en') && !CFG.langSwitch;
+  const LANG = FIXED ? CFG.lang
     : chosen === 'ja' || chosen === 'en' ? chosen
+    : CFG.lang === 'ja' || CFG.lang === 'en' ? CFG.lang
     : (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
   const WORLDS = !!CFG.worlds;
   const NAME = (LANG === 'ja' && CFG.nameJa) || CFG.name || 'App';
@@ -324,7 +327,7 @@
     els.q.title = TEXT.evolveTitle;
     $('.ask').textContent = TEXT.ask;
     const langBtn = $('.lang');
-    if (CFG.lang === 'ja' || CFG.lang === 'en') langBtn.style.display = 'none';
+    if (FIXED) langBtn.style.display = 'none';
     langBtn.textContent = TEXT.other;
     langBtn.onclick = () => { try { localStorage.setItem(LANGKEY, LANG === 'ja' ? 'en' : 'ja'); } catch {} location.reload(); };
     els.wname = $('.wname'); els.wlist = $('.wlist');

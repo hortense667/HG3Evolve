@@ -64,6 +64,7 @@ To use an existing app, point `app` in `evolve.json` at its folder (or put it in
 | `rules` | App-specific rules for Claude Code (default `EVOLVE.md`) |
 | `history` | History file written into the app (default `evolve-history.md`) |
 | `language` | `en` or `ja`. Messages, prompts, and the "?". If unset, the "?" follows the browser and has an English / 日本語 switch (also `?lang=ja` in the URL) |
+| `languageSwitch` | `true` keeps the English / 日本語 switch when `language` is set: the app starts in `language` and the user can change it |
 | `button` | How the "?" waits: `"tab"` (default; only a sliver at the window's edge until the pointer comes), `"button"` (always shown), `"hidden"` (shown only by Ctrl+Shift+? or `HG3Evolve.open()` from your app's menu). Users can also tick "Always show the button" |
 | `side` | `"right"` (default) or `"left"` |
 | `worlds` | A folder for named copies of the app. Adds "Save as…", "Worlds" (open / delete) and "+ New" to the panel. Named worlds are saved again after every change |

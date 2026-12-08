@@ -50,6 +50,7 @@ hg3evolve serve -c myapp -open
 | `rules` | アプリ固有の Claude Code 向けルール（既定 `EVOLVE.md`） |
 | `history` | アプリに書き込む履歴ファイル（既定 `evolve-history.md`） |
 | `language` | `en` か `ja`。メッセージ・プロンプト・「？」の言語。未設定なら「？」はブラウザーに合わせ、English／日本語の切り替えが出る（URL の `?lang=ja` でも） |
+| `languageSwitch` | `true` にすると `language` を設定しても English／日本語の切り替えを残す。最初は `language` の言語で始まり、利用者が切り替えられる |
 | `button` | 「？」の待ち方。`"tab"`（既定。ポインターが来るまでウィンドウの端にほんの少しだけ見える）、`"button"`（いつも出す）、`"hidden"`（Ctrl+Shift+? か、アプリのメニューから `HG3Evolve.open()` を呼んだときだけ出す）。利用者が「ボタンをいつも出しておく」にチェックすることもできます |
 | `side` | `"right"`（既定）か `"left"` |
 | `worlds` | アプリに名前を付けて保存するフォルダー。パネルに「名前を付けて保存」「ワールド」（開く・削除）「＋ 新規」が出る。名前のあるワールドは変更のたびに保存し直す |

@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
 )
 
 // guard keeps the app able to evolve after Claude Code has changed it:
@@ -172,7 +171,9 @@ func (e *Engine) guardExtension() {
 	}
 }
 
-func trimBOM(b []byte) []byte { return []byte(strings.TrimPrefix(string(b), string([]byte{0xEF, 0xBB, 0xBF}))) }
+func trimBOM(b []byte) []byte {
+	return []byte(strings.TrimPrefix(string(b), string([]byte{0xEF, 0xBB, 0xBF})))
+}
 
 // Guard puts the "?" and the rules back into the app now (without recording).
 func (e *Engine) Guard() { e.guard(false) }
