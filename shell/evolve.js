@@ -219,7 +219,9 @@
       z-index: 2147483647; transition: transform .25s ease, opacity .25s ease; }
     .dock.left { right: auto; left: 18px; flex-direction: row-reverse; }
     /* tucked: only a sliver of the "?" peeks out at the edge of the window */
-    .dock.tucked { transform: translateX(calc(100% + 18px - 9px)); opacity: .55; }
+    .dock.tucked { transform: translateX(calc(100% + 18px - 9px)); opacity: .85; }
+    /* a thin light ring, so the sliver shows on dark pages as well as light ones */
+    .dock.tucked .q { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 0 3px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.35); }
     .dock.left.tucked { transform: translateX(calc(-100% - 18px + 9px)); }
     .dock.gone { display: none; }
     .dock.tucked .name { display: none; }

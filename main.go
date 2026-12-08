@@ -40,7 +40,7 @@ Usage: hg3evolve <command> [-c evolve.json] [options]
 Chrome starts hg3evolve by itself for extensions; you do not run "native" yourself.
 `
 
-const version = "0.2.0"
+const version = "0.2.1"
 
 func main() {
 	args := os.Args[1:]
