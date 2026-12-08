@@ -9,7 +9,15 @@
 - **Changes survive your updates.** When you ship a new version, the user's evolutions are carried over to it: applied as they are when they fit, redone by Claude Code from the original request when they don't, dropped when the new version already does the same thing.
 - **Changes can be shared.** "Export evolutions" writes an *evolution pack* that others with the same app can load.
 
-HG3 Evolve is one executable (`hg3evolve`, written in Go). Users need only **Claude Code** (signed in) and **Git**. No Python or Node.js needed.
+HG3 Evolve is one executable (`hg3evolve`, written in Go). Users need only **Claude Code** (signed in). The Windows download includes Git (MinGit); on macOS and Linux, Git must be installed. No Python or Node.js needed.
+
+## Download
+
+From [Releases](https://github.com/hortense667/HG3Evolve/releases):
+
+- **Windows**: `hg3evolve-<version>-windows-x64.zip`. Unzip anywhere; `hg3evolve.exe` uses the `git` folder next to it. You can ship this folder with your app.
+- **macOS / Linux**: `hg3evolve-darwin-arm64`, `hg3evolve-darwin-amd64`, `hg3evolve-linux-amd64` (rename to `hg3evolve`, `chmod +x`).
+- Or build it: `go install github.com/hortense667/hg3evolve@latest`.
 
 It grew out of the "?" button of [HG3 Word](https://github.com/hortense667/HG3Word) and [HG3 World](https://github.com/hortense667/HG3World).
 

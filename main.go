@@ -247,8 +247,9 @@ func initFolder(dir, lang string) error {
 			"</title>\n</head>\n<body>\n<h1>"+name+"</h1>\n<p>Press ? at the bottom right.</p>\n</body>\n</html>\n"), 0o644)
 	}
 	fmt.Printf("wrote %s, EVOLVE.md and template/\nnext: hg3evolve serve -c %s -open\n", cfgPath, dir)
-	if runtime.GOOS == "windows" {
-		fmt.Println("(Claude Code and Git must be installed and signed in.)")
+	fmt.Println("(Claude Code must be installed and signed in.)")
+	if runtime.GOOS != "windows" {
+		fmt.Println("(Git must be installed.)")
 	}
 	return nil
 }

@@ -9,7 +9,15 @@
 - **本体の版が上がっても進化は残る。** 新しい版を配ると、利用者の進化はその上に取り込まれます。そのまま当たるものはそのまま、当たらないものは元の注文から Claude Code が作り直し、新しい版がすでに同じことをしているものは不要として外します。
 - **進化は分け合える。** 「進化を書き出す」で作った**進化パック**を、同じアプリを使うほかの人が読み込めます。
 
-HG3 Evolve は実行ファイルひとつ（`hg3evolve`、Go 製）です。利用者に必要なのは **Claude Code**（サインイン済み）と **Git** だけ。Python や Node.js は要りません。
+HG3 Evolve は実行ファイルひとつ（`hg3evolve`、Go 製）です。利用者に必要なのは **Claude Code**（サインイン済み）だけです。Windows 版には Git（MinGit）が入っています。macOS と Linux では Git を入れておいてください。Python や Node.js は要りません。
+
+## ダウンロード
+
+[Releases](https://github.com/hortense667/HG3Evolve/releases) から：
+
+- **Windows**：`hg3evolve-<版>-windows-x64.zip`。どこに展開してもかまいません。`hg3evolve.exe` は隣の `git` フォルダーを使います。このフォルダーごとアプリに同梱して配れます。
+- **macOS／Linux**：`hg3evolve-darwin-arm64`・`hg3evolve-darwin-amd64`・`hg3evolve-linux-amd64`（`hg3evolve` に名前を変えて `chmod +x`）。
+- 自分でビルドするなら `go install github.com/hortense667/hg3evolve@latest`。
 
 [HG3ワード](https://github.com/hortense667/HG3Word) と [HG3ワールド](https://github.com/hortense667/HG3World) の「？」ボタンを、ほかのアプリでも使えるように切り出したものです。
 
