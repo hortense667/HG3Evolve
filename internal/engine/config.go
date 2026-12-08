@@ -52,6 +52,9 @@ type Config struct {
 	// the edge of the window until the pointer comes; "button": always shown;
 	// "hidden": not shown until Ctrl+Shift+? or HG3Evolve.open() from the app.
 	Button string `json:"button,omitempty"`
+	// Worlds is a folder for named copies of the app ("Save as" / "Open" / "New"
+	// in the "?" panel). Leave it out to have no worlds.
+	Worlds string `json:"worlds,omitempty"`
 	Side   string `json:"side,omitempty"` // "right" (default) or "left"
 
 	Native struct {

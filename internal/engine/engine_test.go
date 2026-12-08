@@ -461,3 +461,51 @@ func TestExportApp(t *testing.T) {
 		t.Fatal("zip contents wrong")
 	}
 }
+
+func TestWorlds(t *testing.T) {
+	e, r, root := setup(t, "en")
+	e.Cfg.Worlds = "worlds"
+	app := e.Cfg.AppDir()
+	e.RunClaude = replaceIn(e, "'Hello'", "'Hi'", "none")
+	e.Evolve("say hi", nil)
+	if err := e.SaveWorld("first: one"); err != nil {
+		t.Fatal(err)
+	}
+	if e.CurrentWorld() != "first_ one" {
+		t.Fatal("name " + e.CurrentWorld())
+	}
+	// evolving a named world saves it again
+	e.RunClaude = replaceIn(e, "'black'", "'navy'", "none")
+	e.Evolve("navy", nil)
+	if ws := e.ListWorlds(); len(ws) != 1 || ws[0].Generation != 2 {
+		t.Fatalf("%+v", ws)
+	}
+	if err := e.NewWorld(); err != nil {
+		t.Fatal(err)
+	}
+	if e.Generation() != 0 || e.CurrentWorld() != "" || strings.Contains(read(t, filepath.Join(app, "app.js")), "Hi") {
+		t.Fatal("new world is not Generation 0")
+	}
+	e.Handle(Msg{"cmd": "worldOpen", "name": "first_ one"})
+	if d := r.last("done"); d == nil || d["switched"] != true {
+		t.Fatalf("%v", d)
+	}
+	if e.Generation() != 2 || !strings.Contains(read(t, filepath.Join(app, "app.js")), "navy") {
+		t.Fatal("world not opened")
+	}
+	if u := e.Undo(); u["generation"] != 1 {
+		t.Fatal(u)
+	}
+	if ws := e.ListWorlds(); ws[0].Generation != 1 {
+		t.Fatal("undo not saved to the world")
+	}
+	if err := e.DeleteWorld("first_ one"); err != nil {
+		t.Fatal(err)
+	}
+	if len(e.ListWorlds()) != 0 || e.CurrentWorld() != "" {
+		t.Fatal("not deleted")
+	}
+	if _, err := os.Stat(filepath.Join(root, "worlds", "first_ one")); err == nil {
+		t.Fatal("folder left")
+	}
+}

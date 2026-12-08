@@ -10,21 +10,60 @@
   const NOTICE = 'hg3evolve-notice';
 
   // ---- in an extension's service worker: only reopen the page after a full reload ----
+  // (importScripts('evolve.js') in the service worker), and a way out when the page no longer opens:
+  // "Undo" on the right-click menu of the extension's icon
   if (typeof document === 'undefined') {
-    if (self.chrome && chrome.storage) {
-      chrome.storage.local.get(REOPEN).then(r => {
-        if (!r || !r[REOPEN]) return;
-        chrome.storage.local.remove(REOPEN);
-        chrome.tabs.create({ url: r[REOPEN] });
-      }).catch(() => {});
+    if (!self.chrome || !chrome.storage) return;
+    const wlang = CFG.lang || ((self.navigator && navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en');
+    const wname = (wlang === 'ja' && CFG.nameJa) || CFG.name || 'App';
+    const MENU = 'hg3evolve-undo';
+    const reopen = async () => {
+      const r = await chrome.storage.local.get(REOPEN);
+      if (!r || !r[REOPEN]) return;
+      await chrome.storage.local.remove(REOPEN);
+      chrome.tabs.create({ url: r[REOPEN] });
+    };
+    reopen().catch(() => {});
+    if (CFG.native && chrome.contextMenus && chrome.runtime.sendNativeMessage) {
+      const setup = async () => {
+        let ready = false;
+        try { ready = (await chrome.runtime.sendNativeMessage(CFG.native, { cmd: 'status', lang: wlang }))?.type === 'status'; } catch {}
+        chrome.contextMenus.remove(MENU, () => {
+          void chrome.runtime.lastError;
+          if (ready) chrome.contextMenus.create({ id: MENU, contexts: ['action'],
+            title: wlang === 'ja' ? `${wname}：ひとつ前の世代に戻す` : `${wname}: back one generation` });
+        });
+      };
+      chrome.runtime.onInstalled.addListener(setup);
+      chrome.runtime.onStartup.addListener(setup);
+      chrome.contextMenus.onClicked.addListener(async info => {
+        if (info.menuItemId !== MENU) return;
+        let r = null;
+        try { r = await chrome.runtime.sendNativeMessage(CFG.native, { cmd: 'undo', lang: wlang }); } catch {}
+        if (r && r.ok) {
+          const [tab] = await chrome.tabs.query({ url: chrome.runtime.getURL('*') }).catch(() => []);
+          if (tab) await chrome.storage.local.set({ [REOPEN]: tab.url });
+          chrome.runtime.reload();
+        }
+      });
     }
     return;
   }
   if (window.__hg3evolve) return;
   window.__hg3evolve = true;
 
+  // the language: fixed by evolve.json, or chosen in the panel, or the browser's
+  const LANGKEY = 'hg3evolve-lang';
+  let chosen = null;
+  try {
+    const q = new URLSearchParams(location.search).get('lang');  // ?lang=ja / ?lang=en
+    if (q === 'ja' || q === 'en') localStorage.setItem(LANGKEY, q);
+    chosen = localStorage.getItem(LANGKEY);
+  } catch {}
   const LANG = CFG.lang === 'ja' || CFG.lang === 'en' ? CFG.lang
+    : chosen === 'ja' || chosen === 'en' ? chosen
     : (navigator.language || '').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+  const WORLDS = !!CFG.worlds;
   const NAME = (LANG === 'ja' && CFG.nameJa) || CFG.name || 'App';
   const NATIVE = CFG.transport === 'native';
   const MODE = ['tab', 'button', 'hidden'].includes(CFG.button) ? CFG.button : 'tab';
@@ -55,6 +94,10 @@
       undone: g => `↶ Back to generation ${g}. Reloading…`,
       jobDone: (j, g) => `✔ ${j}: done (now generation ${g}). Reloading…`,
       evolved: g => `✔ This is generation ${g}. Reloading…`,
+      other: '日本語', saveAs: 'Save as…', worlds: 'Worlds', newWorld: '+ New',
+      askName: 'Name for this world:', confirmNew: 'Start a new world from Generation 0?\n(The world open now is kept if it has a name.)',
+      confirmDelete: n => `Delete the world "${n}"?`, open: 'Open', del: 'Delete', unnamed: '(not saved)',
+      noWorlds: 'No saved worlds yet.', switched: n => `Opened ${n ? '"' + n + '"' : 'a new world'}. Reloading…`,
       noRisk: /^(none|nothing|n\/a)/i,
     },
     ja: {
@@ -80,6 +123,10 @@
       undone: g => `↶ 第${g}世代に戻しました。読み直します…`,
       jobDone: (j, g) => `✔ ${j}：終わりました（いま第${g}世代）。読み直します…`,
       evolved: g => `✔ 第${g}世代になりました。読み直します…`,
+      other: 'English', saveAs: '名前を付けて保存', worlds: 'ワールド', newWorld: '＋ 新規',
+      askName: 'このワールドの名前：', confirmNew: '第0世代から新しいワールドを始めますか？\n（いまのワールドは、名前が付いていれば残ります）',
+      confirmDelete: n => `ワールド「${n}」を削除しますか？`, open: '開く', del: '削除', unnamed: '（未保存）',
+      noWorlds: '保存したワールドはまだありません。', switched: n => `${n ? '「' + n + '」' : '新しいワールド'}を開きました。読み直します…`,
       noRisk: /^(特になし|なし)/,
     },
   }[LANG];
@@ -196,6 +243,14 @@
     .panel.left { right: auto; left: 18px; }
     .panel.open { display: flex; }
     .pin { font-size: 12px; color: #777; }
+    .lang { float: right; border: 0; background: none; color: #36c; font-size: 12px; cursor: pointer; padding: 0; }
+    .worldrow { display: none; } .worldrow.on { display: flex; }
+    .wname { font-size: 12px; color: #555; }
+    .wlist { display: none; max-height: 160px; overflow: auto; margin: 0; padding: 0; list-style: none; font-size: 13px;
+      border: 1px solid #eee; border-radius: 8px; }
+    .wlist li { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-bottom: 1px solid #f2f2f2; }
+    .wlist li.cur { background: #f4f8ff; } .wlist li span { flex: 1; } .wlist li small { color: #999; }
+    .wlist button { padding: 2px 8px; border-radius: 6px; border: 1px solid #ccc; background: #f6f6f6; font-size: 12px; cursor: pointer; }
     h1 { margin: 0; font-size: 14px; font-weight: 700; }
     h1 small { font-weight: 400; color: #888; margin-left: 6px; }
     textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px; border: 1px solid #ccc;
@@ -227,7 +282,12 @@
         <button class="q">?<span class="dot"></span></button>
       </div>
       <div class="panel">
-        <h1><span class="ask"></span><small class="genlabel"></small></h1>
+        <h1><span class="ask"></span><small class="genlabel"></small><button class="lang"></button></h1>
+        <div class="row sub worldrow">
+          <span class="wname"></span><span class="spacer"></span>
+          <button class="saveas"></button><button class="worldsbtn"></button><button class="newworld"></button>
+        </div>
+        <ul class="wlist"></ul>
         <div class="update"><span class="updtext"></span><br><button class="updbtn"></button></div>
         <textarea></textarea>
         <label class="errs"><input type="checkbox" class="senderr" checked> <span class="errtext"></span></label>
@@ -261,6 +321,23 @@
     els.name.title = TEXT.history;
     els.q.title = TEXT.evolveTitle;
     $('.ask').textContent = TEXT.ask;
+    const langBtn = $('.lang');
+    if (CFG.lang === 'ja' || CFG.lang === 'en') langBtn.style.display = 'none';
+    langBtn.textContent = TEXT.other;
+    langBtn.onclick = () => { try { localStorage.setItem(LANGKEY, LANG === 'ja' ? 'en' : 'ja'); } catch {} location.reload(); };
+    els.wname = $('.wname'); els.wlist = $('.wlist');
+    els.saveas = $('.saveas'); els.worldsbtn = $('.worldsbtn'); els.newworld = $('.newworld');
+    $('.worldrow').classList.toggle('on', WORLDS);
+    els.saveas.textContent = TEXT.saveAs; els.worldsbtn.textContent = TEXT.worlds; els.newworld.textContent = TEXT.newWorld;
+    els.saveas.onclick = () => {
+      const n = prompt(TEXT.askName, world || '');
+      if (n && n.trim()) post({ cmd: 'worldSave', name: n.trim() });
+    };
+    els.worldsbtn.onclick = () => {
+      if (els.wlist.style.display === 'block') { els.wlist.style.display = 'none'; return; }
+      post({ cmd: 'worlds' });
+    };
+    els.newworld.onclick = () => { if (confirm(TEXT.confirmNew)) post({ cmd: 'worldNew' }); };
     els.req.placeholder = TEXT.placeholder;
     els.go.textContent = TEXT.go;
     els.cancel.textContent = TEXT.cancel;
@@ -329,6 +406,33 @@
     if (!show) { ui.hist.style.display = 'none'; return; }
     post({ cmd: 'history' });
   }
+  let world = '';
+  function setWorld(w) {
+    world = w || '';
+    if (!WORLDS) return;
+    ui.wname.textContent = `${TEXT.worlds}: ${world || TEXT.unnamed}`;
+    ui.name.querySelector('.nm').textContent = world ? `${NAME} · ${world}` : NAME;
+  }
+  function showWorlds(list) {
+    const ul = ui.wlist;
+    ul.innerHTML = '';
+    if (!list.length) { const li = document.createElement('li'); li.textContent = TEXT.noWorlds; ul.appendChild(li); }
+    for (const w of list) {
+      const li = document.createElement('li');
+      if (w.name === world) li.className = 'cur';
+      const s = document.createElement('span'); s.textContent = w.name;
+      const g = document.createElement('small'); g.textContent = TEXT.gen(w.generation);
+      const o = document.createElement('button'); o.textContent = TEXT.open;
+      o.disabled = busy || w.name === world;
+      o.onclick = () => post({ cmd: 'worldOpen', name: w.name });
+      const d = document.createElement('button'); d.textContent = TEXT.del;
+      d.disabled = busy;
+      d.onclick = () => { if (confirm(TEXT.confirmDelete(w.name))) post({ cmd: 'worldDelete', name: w.name }); };
+      li.append(s, g, o, d);
+      ul.appendChild(li);
+    }
+    ul.style.display = 'block';
+  }
   function setGen(n, v) {
     if (n != null) gen = n;
     if (v) ver = v;
@@ -341,6 +445,7 @@
     ui.go.disabled = b || !!pending; ui.undo.disabled = b || !!pending; ui.req.disabled = b; ui.cancel.disabled = !b;
     ui.updbtn.disabled = b; ui.exportbtn.disabled = b || !!pending; ui.importbtn.disabled = b || !!pending;
     ui.sharebtn.disabled = b || !!pending;
+    ui.saveas.disabled = b || !!pending; ui.worldsbtn.disabled = b || !!pending; ui.newworld.disabled = b || !!pending;
     updateDock();
   }
   // a new version was copied over the app: ask to carry the evolutions over
@@ -371,6 +476,7 @@
     if (m.type === 'status') {
       ui.host.style.display = '';  // the engine answered: show the name tag
       if (m.name) ui.name.querySelector('.nm').textContent = m.name;
+      if ('world' in m) setWorld(m.world);
       if ('generation' in m) setGen(m.generation, m.version);
       if ('pendingUpdate' in m) setPending(m.pendingUpdate);
       setBusy(!!m.running);
@@ -379,6 +485,9 @@
       ui.log_(m.text, m.error ? 'error' : m.tool ? 'tool' : m.sys ? 'sys' : '');
     } else if (m.type === 'error') {
       ui.log_(m.text, 'error');
+    } else if (m.type === 'worlds') {
+      setWorld(m.current);
+      showWorlds(m.worlds || []);
     } else if (m.type === 'history') {
       ui.hist.innerHTML = '';
       for (const l of m.log) { const li = document.createElement('li'); li.textContent = l; ui.hist.appendChild(li); }
@@ -393,6 +502,12 @@
       if (m.risks && !TEXT.noRisk.test(m.risks.trim())) {
         ui.log_(TEXT.risks + '\n' + m.risks, 'risk');
         ui.log_(TEXT.risksUndo, 'risk');
+      }
+      if (m.switched) {
+        ui.log_(TEXT.switched(m.world), 'sys');
+        busy = true;
+        reloadSoon(m.fullReload);
+        return;
       }
       ui.log_(m.undo ? TEXT.undone(m.generation) : m.job ? TEXT.jobDone(m.job, m.generation) : TEXT.evolved(m.generation), 'sys');
       if (!m.undo) ui.req.value = '';

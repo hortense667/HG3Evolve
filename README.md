@@ -15,11 +15,11 @@ HG3 Evolve is one executable (`hg3evolve`, written in Go). Users need only **Cla
 
 From [Releases](https://github.com/hortense667/HG3Evolve/releases):
 
-- **Windows**: `hg3evolve-<version>-windows-x64.zip`. Unzip anywhere; `hg3evolve.exe` uses the `git` folder next to it. You can ship this folder with your app.
+- **Windows**: `hg3evolve-windows-x64.zip`. Unzip anywhere; `hg3evolve.exe` uses the `git` folder next to it. You can ship this folder with your app.
 - **macOS / Linux**: `hg3evolve-darwin-arm64`, `hg3evolve-darwin-amd64`, `hg3evolve-linux-amd64` (rename to `hg3evolve`, `chmod +x`).
 - Or build it: `go install github.com/hortense667/hg3evolve@latest`.
 
-It grew out of the "?" button of [HG3 Word](https://github.com/hortense667/HG3Word) and [HG3 World](https://github.com/hortense667/HG3World).
+It grew out of the "?" button of [HG3 Word](https://github.com/hortense667/HG3Word) (a Chrome extension) and [HG3 World](https://github.com/hortense667/HG3World) (a web app), which now both run on it: see their `evolve.json` for real examples.
 
 ## Quick start (web app)
 
@@ -63,9 +63,10 @@ To use an existing app, point `app` in `evolve.json` at its folder (or put it in
 | `version` | A JSON file in the app whose `"version"` is the app's version. Needed to carry evolutions over to a new version |
 | `rules` | App-specific rules for Claude Code (default `EVOLVE.md`) |
 | `history` | History file written into the app (default `evolve-history.md`) |
-| `language` | `en` or `ja`. Messages, prompts, and the "?" (if unset, the "?" follows the browser) |
+| `language` | `en` or `ja`. Messages, prompts, and the "?". If unset, the "?" follows the browser and has an English / 日本語 switch (also `?lang=ja` in the URL) |
 | `button` | How the "?" waits: `"tab"` (default; only a sliver at the window's edge until the pointer comes), `"button"` (always shown), `"hidden"` (shown only by Ctrl+Shift+? or `HG3Evolve.open()` from your app's menu). Users can also tick "Always show the button" |
 | `side` | `"right"` (default) or `"left"` |
+| `worlds` | A folder for named copies of the app. Adds "Save as…", "Worlds" (open / delete) and "+ New" to the panel. Named worlds are saved again after every change |
 | `protect` | Paths in the app that evolutions may not change |
 | `inject` | `{ "file", "text", "where": "first-line" \| "after": [...] }`. Text the guard keeps in a file |
 | `shell` | File name to copy the "?" script into the app (for extensions) |
@@ -97,7 +98,8 @@ An extension cannot be served by `hg3evolve serve`, so the "?" talks to the engi
 1. Load the extension unpacked (chrome://extensions, Developer mode) and copy its ID.
 2. `hg3evolve install-native -c . -extension <ID>` registers the host for Chrome and Edge.
 3. Reload the extension. The name tag and "?" appear on the page. Without the host (ordinary users), the "?" stays hidden.
-4. Optional: `importScripts('evolve.js')` in the service worker reopens the page after a full reload.
+4. Put `importScripts('evolve.js');` first in the service worker (an `inject` with `"where": "first-line"` keeps it there). It reopens the page after a full reload, and adds "back one generation" to the right-click menu of the extension's icon: a way out when an evolution breaks the page.
+5. To distribute the extension with the "?" in it, write the script with `hg3evolve shell -c . extension/evolve.js`. Users without the engine registered never see the "?".
 
 ## When you ship a new version
 
@@ -132,6 +134,7 @@ hg3evolve evolve "<request>"
 hg3evolve update [folder] | rollback-update
 hg3evolve export [file] | import <file>
 hg3evolve share [file]
+hg3evolve shell [file]
 ```
 
 `-c` is evolve.json or its folder (default: the current folder). `-lang en|ja` sets the language.

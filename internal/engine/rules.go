@@ -16,8 +16,9 @@ to change the files in this folder. When you finish, the app is reloaded.
   must still open. If you really must, keep reading the old shape as well.
 - You can only read and write files in this folder. You cannot run commands, so you
   cannot create images such as PNG files.
-- The bottom-right corner (about 300px from the right, 80px from the bottom) is always
-  covered by the name tag and the "?" button. Do not put important controls there.
+- The "?" button usually waits tucked at the edge of the window near the bottom right, and comes out
+  with a name tag when the pointer gets near (some apps show it all the time). Do not put important
+  controls right in that corner (about 300px from the right, 80px from the bottom).
 - Do not recreate, hide or remove the name tag or the "?" button.
 - Do not edit CLAUDE.md or the history file. Read the history to understand intent.
 - If the request cannot be done, change nothing and explain why, with an alternative.
@@ -44,8 +45,9 @@ const rulesJa = `# このフォルダについて（HG3 Evolve）
   どうしても必要なら、古い形も読めるように互換を残す。
 - あなたが使えるのは、このフォルダの中のファイルの読み書きだけ。コマンドは実行できないので、
   PNG などの画像ファイルは作れない。
-- 画面の右下の隅（右から 300px・下から 80px くらい）には、名札と「？」ボタンが常に重なって表示される。
-  大事なボタンや入力欄をそこに置かない。
+- 「？」ボタンは、ふだんは画面の右下の端にほんの少しだけ顔を出していて、ポインターを近づけると
+  名札と一緒に出てくる（いつも出しておくアプリもある）。右下の隅（右から 300px・下から 80px くらい）に
+  大事なボタンや入力欄を置かない。
 - 名札と「？」ボタンを作り直したり、隠したり、消したりしない。
 - CLAUDE.md と履歴のファイルは書き換えない。履歴は意図をくみ取る参考に読むのはよい。
 - 実現できない注文のときは、何も変更せず、できない理由と代案を報告する。

@@ -199,8 +199,12 @@ func (e *Engine) Handle(m Msg) {
 		if !running {
 			pending = e.PendingUpdate()
 		}
-		e.Send(Msg{"type": "status", "running": running, "generation": e.Generation(), "version": e.Version(),
-			"pendingUpdate": pending, "name": e.Cfg.DisplayName(e.Lang)})
+		st := Msg{"type": "status", "running": running, "generation": e.Generation(), "version": e.Version(),
+			"pendingUpdate": pending, "name": e.Cfg.DisplayName(e.Lang)}
+		if e.Cfg.Worlds != "" {
+			st["world"] = e.CurrentWorld()
+		}
+		e.Send(st)
 	case "history":
 		e.Send(Msg{"type": "history", "log": e.HistoryLines()})
 	case "evolve":
@@ -234,6 +238,10 @@ func (e *Engine) Handle(m Msg) {
 		} else {
 			e.log(T(e.Lang, "exported", n, path), "sys")
 		}
+	case "worlds":
+		e.Send(Msg{"type": "worlds", "current": e.CurrentWorld(), "worlds": e.ListWorlds()})
+	case "worldSave", "worldOpen", "worldNew", "worldDelete":
+		e.worldCmd(cmd, m)
 	case "share":
 		path, err := e.ExportApp("")
 		if err != nil {
@@ -246,6 +254,41 @@ func (e *Engine) Handle(m Msg) {
 		go e.LongJob(T(e.Lang, "jobImport"), func() error { _, err := e.ImportPack([]byte(text)); return err })
 	default:
 		e.errorMsg(T(e.Lang, "unknown", cmd))
+	}
+}
+
+// worldCmd: save as / open / new / delete a world.
+func (e *Engine) worldCmd(cmd string, m Msg) {
+	if e.Cfg.Worlds == "" {
+		e.errorMsg(T(e.Lang, "unknown", cmd))
+		return
+	}
+	if e.Running() {
+		e.errorMsg(T(e.Lang, "busy"))
+		return
+	}
+	name, _ := m["name"].(string)
+	var err error
+	switch cmd {
+	case "worldSave":
+		if err = e.SaveWorld(name); err == nil {
+			e.log(T(e.Lang, "worldSaved", CleanWorldName(name)), "sys")
+		}
+	case "worldOpen":
+		err = e.OpenWorld(name)
+	case "worldNew":
+		err = e.NewWorld()
+	case "worldDelete":
+		err = e.DeleteWorld(name)
+	}
+	if err != nil {
+		e.errorMsg(err.Error())
+		return
+	}
+	e.Send(Msg{"type": "worlds", "current": e.CurrentWorld(), "worlds": e.ListWorlds()})
+	if cmd == "worldOpen" || cmd == "worldNew" {
+		e.Send(Msg{"type": "done", "ok": true, "changed": true, "switched": true, "world": e.CurrentWorld(),
+			"generation": e.Generation(), "version": e.Version(), "fullReload": true})
 	}
 }
 
@@ -293,6 +336,7 @@ func (e *Engine) Evolve(request string, errs []string) {
 	r := ParseReport(final)
 	if changed {
 		e.commitCard(request, "evolve", r, "")
+		e.autoSave()
 	}
 	files := []string{}
 	if changed {
@@ -319,6 +363,7 @@ func (e *Engine) Undo() Msg {
 	}
 	files := e.changedBetween("HEAD~1", "HEAD")
 	e.must("reset", "-q", "--hard", "HEAD~1")
+	e.autoSave()
 	return Msg{"type": "done", "ok": true, "changed": true, "undo": true, "generation": e.Generation(),
 		"version": e.Version(), "files": files, "fullReload": e.fullReload(files)}
 }
@@ -347,6 +392,7 @@ func (e *Engine) LongJob(name string, fn func() error) {
 		return
 	}
 	files := e.changedBetween(before, "HEAD")
+	e.autoSave()
 	e.Send(Msg{"type": "done", "ok": true, "changed": len(files) > 0, "generation": e.Generation(),
 		"version": e.Version(), "files": files, "fullReload": true, "job": name})
 }

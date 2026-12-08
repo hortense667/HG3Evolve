@@ -15,11 +15,11 @@ HG3 Evolve は実行ファイルひとつ（`hg3evolve`、Go 製）です。利�
 
 [Releases](https://github.com/hortense667/HG3Evolve/releases) から：
 
-- **Windows**：`hg3evolve-<版>-windows-x64.zip`。どこに展開してもかまいません。`hg3evolve.exe` は隣の `git` フォルダーを使います。このフォルダーごとアプリに同梱して配れます。
+- **Windows**：`hg3evolve-windows-x64.zip`。どこに展開してもかまいません。`hg3evolve.exe` は隣の `git` フォルダーを使います。このフォルダーごとアプリに同梱して配れます。
 - **macOS／Linux**：`hg3evolve-darwin-arm64`・`hg3evolve-darwin-amd64`・`hg3evolve-linux-amd64`（`hg3evolve` に名前を変えて `chmod +x`）。
 - 自分でビルドするなら `go install github.com/hortense667/hg3evolve@latest`。
 
-[HG3ワード](https://github.com/hortense667/HG3Word) と [HG3ワールド](https://github.com/hortense667/HG3World) の「？」ボタンを、ほかのアプリでも使えるように切り出したものです。
+[HG3ワード](https://github.com/hortense667/HG3Word)（Chrome 拡張機能）と [HG3ワールド](https://github.com/hortense667/HG3World)（Web アプリ）の「？」ボタンを、ほかのアプリでも使えるように切り出したものです。いまはこの2つも HG3 Evolve で動いているので、それぞれの `evolve.json` が実例になります。
 
 ## まず動かす（Web アプリ）
 
@@ -49,9 +49,10 @@ hg3evolve serve -c myapp -open
 | `version` | アプリの中の JSON ファイル。その `"version"` がアプリの版。新しい版への取り込みに必要 |
 | `rules` | アプリ固有の Claude Code 向けルール（既定 `EVOLVE.md`） |
 | `history` | アプリに書き込む履歴ファイル（既定 `evolve-history.md`） |
-| `language` | `en` か `ja`。メッセージ・プロンプト・「？」の言語（「？」は未設定ならブラウザーに合わせる） |
+| `language` | `en` か `ja`。メッセージ・プロンプト・「？」の言語。未設定なら「？」はブラウザーに合わせ、English／日本語の切り替えが出る（URL の `?lang=ja` でも） |
 | `button` | 「？」の待ち方。`"tab"`（既定。ポインターが来るまでウィンドウの端にほんの少しだけ見える）、`"button"`（いつも出す）、`"hidden"`（Ctrl+Shift+? か、アプリのメニューから `HG3Evolve.open()` を呼んだときだけ出す）。利用者が「ボタンをいつも出しておく」にチェックすることもできます |
 | `side` | `"right"`（既定）か `"left"` |
+| `worlds` | アプリに名前を付けて保存するフォルダー。パネルに「名前を付けて保存」「ワールド」（開く・削除）「＋ 新規」が出る。名前のあるワールドは変更のたびに保存し直す |
 | `protect` | 進化で変えてはいけないパス |
 | `inject` | `{ "file", "text", "where": "first-line" または "after": [...] }`。番人がファイルに保つテキスト |
 | `shell` | 「？」のスクリプトをアプリにコピーするときのファイル名（拡張機能用） |
@@ -69,7 +70,8 @@ hg3evolve serve -c myapp -open
 1. 拡張機能を「パッケージ化されていない拡張機能」として読み込み（chrome://extensions、デベロッパー モード）、ID をコピーします。
 2. `hg3evolve install-native -c . -extension <ID>` で Chrome と Edge にホストを登録します。
 3. 拡張機能を読み直すと、ページに名札と「？」が出ます。ホストを登録していない（ふつうに使うだけの）人には「？」は出ません。
-4. 任意：サービスワーカーで `importScripts('evolve.js')` すると、全体の読み直しのあとにページを開き直します。
+4. サービスワーカーの先頭に `importScripts('evolve.js');` を置きます（`inject` で `"where": "first-line"` にすれば番人が保ちます）。全体の読み直しのあとにページを開き直し、拡張機能のアイコンの右クリックに「ひとつ前の世代に戻す」を出します。進化で画面が壊れたときの非常口です。
+5. 「？」入りで拡張機能を配るときは、`hg3evolve shell -c . extension/evolve.js` でスクリプトを書き出します。エンジンを登録していない人には「？」は出ません。
 
 ## 新しい版を配ったら
 
@@ -104,6 +106,7 @@ hg3evolve evolve "<注文>"
 hg3evolve update [フォルダー] | rollback-update
 hg3evolve export [ファイル] | import <ファイル>
 hg3evolve share [ファイル]
+hg3evolve shell [ファイル]
 ```
 
 `-c` は evolve.json かそのフォルダー（既定は今のフォルダー）。`-lang en|ja` で言語を指定します。

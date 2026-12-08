@@ -34,12 +34,13 @@ Usage: hg3evolve <command> [-c evolve.json] [options]
   import <file>          apply an evolution pack
   share [file]           save the app as it is now as a zip, to hand to others
   guard                  put the "?" and the rules back into the app now
+  shell [file]           write the "?" script for an extension (what "shell" in evolve.json copies)
 
 -c is evolve.json or its folder (default: the current folder).
 Chrome starts hg3evolve by itself for extensions; you do not run "native" yourself.
 `
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	args := os.Args[1:]
@@ -91,6 +92,13 @@ func main() {
 		fail(installNative(cfg, *cfgPath, *ext))
 	case "native":
 		fail(fmt.Errorf("Chrome starts this by itself; run \"hg3evolve install-native\" to register it"))
+	case "shell": // needs no repository: for putting the "?" into an app before it is distributed
+		raw := (&engine.Engine{Cfg: cfg}).ShellScript("native")
+		if len(rest) == 0 {
+			os.Stdout.Write(raw)
+		} else {
+			fail(os.WriteFile(rest[0], raw, 0o644))
+		}
 	default:
 		os.Exit(runCLI(cfg, cmd, rest))
 	}
